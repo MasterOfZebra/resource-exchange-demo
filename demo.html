@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Обмен ресурсами</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f7f7f7;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        form {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 500px;
+            margin: auto;
+        }
+
+        label {
+            display: block;
+            margin: 10px 0 5px;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 10px;
+            width: 100%;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        .card {
+            background: white;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Обмен ресурсами</h1>
+
+    <form id="exchangeForm">
+        <label>Ваше имя:</label>
+        <input type="text" id="name" required>
+
+        <label>Что вы предлагаете?</label>
+        <textarea id="offers" placeholder="Например: книги, ремонт, помощь деньгами"></textarea>
+
+        <label>Что вам нужно?</label>
+        <textarea id="needs" placeholder="Например: одежда, консультация, компьютер"></textarea>
+
+        <label>Контакт (телеграм, email):</label>
+        <input type="text" id="contact" required>
+
+        <button type="submit">Сохранить</button>
+    </form>
+
+    <h2>Совпадения</h2>
+    <div id="matches"></div>
+
+    <script>
+        const form = document.getElementById("exchangeForm");
+        const matchesDiv = document.getElementById("matches");
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem("users") || "[]");
+        }
+        function saveUsers(users) {
+            localStorage.setItem("users", JSON.stringify(users));
+        }
+
+        function findMatches(currentUser, users) {
+            return users.filter(u =>
+                u.id !== currentUser.id &&
+                (u.offers.toLowerCase().split(",").some(o => currentUser.needs.toLowerCase().includes(o.trim())) ||
+                    currentUser.offers.toLowerCase().split(",").some(o => u.needs.toLowerCase().includes(o.trim())))
+            );
+        }
+
+        function renderMatches(user, users) {
+            const found = findMatches(user, users);
+            matchesDiv.innerHTML = found.length
+                ? found.map(u => `
+            <div class="card">
+              <b>${u.name}</b><br>
+              Предлагает: ${u.offers}<br>
+              Нуждается: ${u.needs}<br>
+              Контакт: <a href="#">${u.contact}</a>
+            </div>
+          `).join("")
+                : "<p>Пока совпадений нет</p>";
+        }
+
+        form.addEventListener("submit", e => {
+            e.preventDefault();
+            const user = {
+                id: Date.now(),
+                name: document.getElementById("name").value,
+                offers: document.getElementById("offers").value,
+                needs: document.getElementById("needs").value,
+                contact: document.getElementById("contact").value
+            };
+            const users = getUsers();
+            users.push(user);
+            saveUsers(users);
+            renderMatches(user, users);
+            form.reset();
+        });
+    </script>
+</body>
+
+</html>
